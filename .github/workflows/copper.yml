@@ -25,11 +25,14 @@ jobs:
 
       - name: Run push cycle
         env:
+          TZ: Asia/Shanghai          # 让推送消息显示北京时间
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
         run: python push_once.py
 
       - name: Persist seen.json
+        env:
+          TZ: Asia/Shanghai
         run: |
           git config user.name "copper-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
