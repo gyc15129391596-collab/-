@@ -1,0 +1,42 @@
+name: copper-news-push
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # 每 5 分钟(实际可能有几分钟延迟,官方行为)
+  workflow_dispatch: {}      # 支持手动触发测试
+
+permissions:
+  contents: write            # 允许把 seen.json 提交回仓库做去重持久化
+
+concurrency:
+  group: copper-push
+  cancel-in-progress: false  # 排队执行,避免两轮并发重复推送
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run push cycle
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+        run: python push_once.py
+
+      - name: Persist seen.json
+        run: |
+          git config user.name "copper-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen.json
+          if git diff --cached --quiet; then
+            echo "state unchanged"
+          else
+            git commit -m "chore: update seen state [skip ci]"
+            git push
+          fi
